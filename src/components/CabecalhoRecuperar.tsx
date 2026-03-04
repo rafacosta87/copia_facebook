@@ -18,39 +18,43 @@ const CabecalhoRecuperar = () => {
     const navigate = useNavigate();
 
     const handleLogin = async () => {
-        // Resetar estados antes da tentativa
         setErrors({ email: "", password: "" });
         setIsLoading(true);
         await new Promise(resolve => setTimeout(resolve, 1500));
+
         try {
             const response = await fetch(`${API_URL}/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, senha: password }),
             });
+
             const data = await response.json();
+
             if (response.status === 200) {
                 navigate(`/logado?u=${data?.id}`);
             } else {
+                // Mapa de erros estáticos
                 const errorMap: { [key: number]: { email?: string; password?: string } } = {
                     400: { email: "Email é obrigatório" },
                     402: { password: "Senha é obrigatória" },
                     404: { email: "Email não cadastrado" },
                     401: { password: "Senha incorreta" },
+                    // NOVO: Erro de formato vindo do Yup
+                    422: { email: data.errors?.[0]?.message || "Formato de e-mail inválido" }
                 };
-                // Verificamos se o status retornado existe no nosso mapa
+
                 const errorData = errorMap[response.status];
-                console.log(errorMap)
+
                 if (errorData) {
-                    // Atualiza apenas os campos que vieram no erro (usando spread para manter os outros como "")
                     setErrors(prev => ({ ...prev, ...errorData }));
                 } else {
                     setErrors({ email: "Erro ao entrar. Tente novamente.", password: "" });
                 }
             }
         } catch (err) {
-            console.error("Erro de conexão:", err);
             setErrors({ email: "Erro de conexão com o servidor.", password: "" });
+            console.error("Erro de conexão:", err);
         } finally {
             setIsLoading(false);
         }

@@ -58,8 +58,15 @@ const PaginaRedefinirSenha = () => {
                 alert("Senha alterada com sucesso!");
                 navigate("/");
             } else {
-                // Pega o erro do Yup ou do banco vindo do backend
-                setErro(data.message || data.error);
+                // --- CORREÇÃO AQUI ---
+                // Se houver o array de erros (padrão Yup que configuramos no Back), pega a primeira mensagem
+                if (data.errors && data.errors.length > 0) {
+                    setErro(data.errors[0].message);
+                }
+                // Fallback para erros de banco (404) ou mensagens simples
+                else {
+                    setErro(data.message || "Ocorreu um erro inesperado.");
+                }
             }
         } catch (err) {
             console.log(err)

@@ -72,9 +72,21 @@ function PaginaLogado() {
     const atualizarDados = async (imgOverride?: string): Promise<boolean> => {
         if (!imgOverride) await delay(1500);
 
+        let dataFormatada = formData.data_nascimento ?? dadosUsuario?.data_nascimento;
+        if (dataFormatada && dataFormatada.includes('/')) {
+            const partes = dataFormatada.split('/');
+            if (partes.length === 3) {
+                const dia = partes[0].padStart(2, '0');
+                const mes = partes[1].padStart(2, '0');
+                const ano = partes[2];
+                dataFormatada = `${dia}/${mes}/${ano}`;
+            }
+        }
+
         const corpoRequisicao = {
             ...dadosUsuario,
             ...formData,
+            data_nascimento: dataFormatada,
             imagem: imgOverride ?? dadosUsuario?.imagem,
         };
 

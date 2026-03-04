@@ -86,7 +86,7 @@
     position: relative;
 }
 
-.loginInputEErro{
+.loginInputEErro {
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -170,9 +170,10 @@ div.bordaInputPassword {
 span.loginErros {
     font-size: 10px;
     color: red;
-    margin-top: 135px;
+    top: 120px;
     position: absolute;
-    margin-left: -260px;
+    left: 2px;
+
 }
 
 button.buttonEntrar {

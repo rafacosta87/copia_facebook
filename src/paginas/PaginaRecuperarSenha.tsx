@@ -19,39 +19,50 @@ const PaginaRecuperarSenha = () => {
 
     const handleSolicitarSenha = async (e: React.FormEvent) => {
         e.preventDefault();
-        setErroBusca(""); // Limpa erros antigos ao tentar de novo
+        setErroBusca("");
 
-        // VALIDAÇÃO NO FRONT
-        if (!emailRecuperacao.trim()) {
-            setErroBusca("E-mail é obrigatório.");
-            return; // Para a execução aqui
-        }
 
 
         setIsSearching(true);
+        // Simulação de delay para teste de loading
         await new Promise(resolve => setTimeout(resolve, 1500));
+
         try {
+            if (!emailRecuperacao.trim()) {
+                setErroBusca("E-mail é obrigatório.");
+                return;
+            }
+            
             const response = await fetch(`${API_URL}/esqueceu-senha`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: emailRecuperacao }),
             });
+
             const data = await response.json();
+
             if (response.ok) {
-                // EXIBIÇÃO POR ALERT
-                alert("E-mail enviado! Verifique sua caixa de entrada para redefinir a senha.");
-                setEmailRecuperacao(""); // Limpa o campo após o sucesso
+                alert("E-mail enviado! Verifique sua caixa de entrada.");
+                setEmailRecuperacao("");
             } else {
-                // Se não for OK (400 ou 404), exibe a mensagem no estado erroBusca
-                setErroBusca(data.message || "Ocorreu um erro inesperado.");
+                // --- CORREÇÃO AQUI ---
+                // Se houver o array de erros (padrão Yup que configuramos no Back), pega a primeira mensagem
+                if (data.errors && data.errors.length > 0) {
+                    setErroBusca(data.errors[0].message);
+                }
+                // Fallback para erros de banco (404) ou mensagens simples
+                else {
+                    setErroBusca(data.message || "Ocorreu um erro inesperado.");
+                }
             }
         } catch (err) {
             setErroBusca("Erro de conexão com o servidor.");
-            console.log(err)
+            console.log(err);
         } finally {
             setIsSearching(false);
         }
     };
+
 
     return (
         <div className='containerRecuoerarSenha'>

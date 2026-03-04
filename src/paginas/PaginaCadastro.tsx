@@ -82,6 +82,10 @@ const PaginaCadastro = () => {
         // Formata a data para dd/mm/aaaa conforme esperado pelo backend
         // Garante que dia e mês tenham 2 dígitos (ex: 01/05/2000)
 
+        const dia = String(data.diaNascimento).padStart(2, '0');
+        const mes = String(data.mesNascimento).padStart(2, '0');
+        const ano = data.anoNascimento;
+
         const postData = {
             nome: data.nome,
             sobrenome: data.sobrenome,
@@ -89,7 +93,7 @@ const PaginaCadastro = () => {
             senha: data.senha,
             imagem: data.imagem,
             genero: data.genero,
-            data_nascimento: `${data.diaNascimento}/${data.mesNascimento}/${data.anoNascimento}`
+            data_nascimento: `${dia}/${mes}/${ano}`
         };
         try {
             const response = await fetch(`${API_URL}/usuario`, {

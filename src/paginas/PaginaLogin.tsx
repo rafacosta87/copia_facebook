@@ -47,6 +47,8 @@ function PaginaLogin() {
                     402: { password: "Senha é obrigatória" },
                     404: { email: "Email não cadastrado" },
                     401: { password: "Senha incorreta" },
+                    422: { email: data.errors?.[0]?.message || "Formato de e-mail inválido" }
+
                 };
 
                 // Verificamos se o status retornado existe no nosso mapa
