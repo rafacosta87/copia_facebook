@@ -24,50 +24,56 @@ function PaginaLogin() {
         }
     };
 
-    const handleLogin = async () => {
-        // Resetar estados antes da tentativa
-        setErrors({ email: "", password: "" });
-        setIsLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        try {
-            const response = await fetch(`${API_URL}/login`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, senha: password }),
-            });
+const handleLogin = async () => {
+    // 1. Limpa erros e ativa o carregamento
+    setErrors({ email: "", password: "" });
+    setIsLoading(true);
 
-            const data = await response.json();
+    // Delay visual (opcional, como você estava usando)
+    await new Promise(resolve => setTimeout(resolve, 1500));
 
-            if (response.status === 200) {
-                localStorage.setItem("usuario_id", data.id); // Salva a sessão
-                navigate(`/logado?u=${data?.id}`);
+    try {
+        const response = await fetch(`${API_URL}/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, senha: password }),
+        });
+
+        const data = await response.json();
+
+        if (response.status === 200) {
+            // --- PASSO CRUCIAL: SALVAR O TOKEN ---
+            // 'data.token' vem do backend que configuramos
+            localStorage.setItem("token", data.token);
+            
+            // Navega para a página do usuário
+            navigate(`/logado?u=${data.usuario.id}`);
+        } else {
+            // Mapa de erros para tratar 404, 401 e o novo 422 (Yup)
+            const errorMap: { [key: number]: { email?: string; password?: string } } = {
+                400: { email: "Email é obrigatório" },
+                402: { password: "Senha é obrigatória" },
+                404: { email: "Email não cadastrado" },
+                401: { password: "Senha incorreta" },
+                // Pega a mensagem de formato inválido do Yup
+                422: { email: data.errors?.[0]?.message || "Formato de e-mail inválido" }
+            };
+
+            const errorData = errorMap[response.status];
+
+            if (errorData) {
+                setErrors(prev => ({ ...prev, ...errorData }));
             } else {
-                const errorMap: { [key: number]: { email?: string; password?: string } } = {
-                    400: { email: "Email é obrigatório" },
-                    402: { password: "Senha é obrigatória" },
-                    404: { email: "Email não cadastrado" },
-                    401: { password: "Senha incorreta" },
-                    422: { email: data.errors?.[0]?.message || "Formato de e-mail inválido" }
-
-                };
-
-                // Verificamos se o status retornado existe no nosso mapa
-                const errorData = errorMap[response.status];
-                console.log(errorMap)
-                if (errorData) {
-                    // Atualiza apenas os campos que vieram no erro (usando spread para manter os outros como "")
-                    setErrors(prev => ({ ...prev, ...errorData }));
-                } else {
-                    setErrors({ email: "Erro ao entrar. Tente novamente.", password: "" });
-                }
+                setErrors({ email: "Erro ao entrar. Tente novamente.", password: "" });
             }
-        } catch (err) {
-            console.error("Erro de conexão:", err);
-            setErrors({ email: "Erro de conexão com o servidor.", password: "" });
-        } finally {
-            setIsLoading(false);
         }
-    };
+    } catch (err) {
+        setErrors({ email: "Erro de conexão com o servidor.", password: "" });
+        console.error("Erro no login:", err);
+    } finally {
+        setIsLoading(false);
+    }
+};
     return (
         <div>
 

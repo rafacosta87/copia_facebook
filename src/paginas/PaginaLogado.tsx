@@ -25,9 +25,12 @@ function PaginaLogado() {
     const idUsuario = searchParams.get("u");
     const inputFileRef = useRef<HTMLInputElement>(null);
     const [dadosUsuario, setDadosUsuario] = useState<Usuario | undefined>();
-
+    const [isDeleting, setIsDeleting] = useState(false);
     const [campoEmEdicao, setCampoEmEdicao] = useState<string | null>(null);
-
+    const [mensagemErro, setMensagemErro] = useState({
+        titulo: "Perfil não encontrado",
+        mensagem: "Não conseguimos localizar as informações deste usuário."
+    });
     const [formData, setFormData] = useState({
         nome: null,
         sobrenome: null,
@@ -39,28 +42,79 @@ function PaginaLogado() {
     const [erros, setErros] = useState<Record<string, string>>({});
 
     const fetchData = async () => {
+        // 1. Validação básica de ID
         if (!idUsuario || idUsuario === "") {
             setErroFatal(true);
             return;
         }
+
+        // 2. Recupera o token do armazenamento local
+        const token = localStorage.getItem("token");
+
+        // 3. Se não houver token, nem tenta a requisição e manda para o login
+        if (!token) {
+            navigate("/");
+            return;
+        }
+
         try {
-            const res = await fetch(`${API_URL}/usuario/${idUsuario}`);
+            const res = await fetch(`${API_URL}/usuario/${idUsuario}`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}` // Envia o "passaporte"
+                }
+            });
+
+            // 4. TRATAMENTO DE SEGURANÇA (O segredo do redirecionamento)
+
+            if (res.status === 401) {
+                // Token expirou ou é inválido
+                localStorage.removeItem("token");
+                setMensagemErro({
+                    titulo: "Sessão Expirada",
+                    mensagem: "Sua sessão expirou por segurança. Por favor, faça login novamente."
+                });
+                setErroFatal(true);
+                return;
+            }
+
+            if (res.status === 403) {
+                // Tentou acessar o perfil de outra pessoa sem permissão
+                setMensagemErro({
+                    titulo: "Acesso Negado",
+                    mensagem: "Você não tem permissão para visualizar este perfil."
+                });
+                setErroFatal(true);
+                return;
+            }
+
             if (res.status === 404) {
                 setErroFatal(true);
                 return;
             }
+
+            // 5. SUCESSO
             const json = await res.json();
             setDadosUsuario(json);
             setErroFatal(false);
+
         } catch (err) {
-            console.error("Erro ao carregar dados", err);
+            console.error("Erro na conexão com o servidor:", err);
             setErroFatal(true);
         }
     };
 
-    useEffect(() => {
-        if (idUsuario) fetchData();
-    }, [idUsuario]);
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    
+    if (!token) {
+        navigate("/"); // Bloqueia entrada direta pela URL
+        return;
+    }
+
+    if (idUsuario) fetchData();
+}, [idUsuario]);
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -68,34 +122,51 @@ function PaginaLogado() {
     };
 
     const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
     const atualizarDados = async (imgOverride?: string): Promise<boolean> => {
+        // 1. Recupera o token do localStorage
+        const token = localStorage.getItem("token");
+
+        // 2. Se não houver token, desloga o usuário imediatamente
+        if (!token) {
+            navigate("/");
+            return false;
+        }
+
         if (!imgOverride) await delay(1500);
 
-        let dataFormatada = formData.data_nascimento ?? dadosUsuario?.data_nascimento;
-        if (dataFormatada && dataFormatada.includes('/')) {
-            const partes = dataFormatada.split('/');
+        // Lógica da data que conversamos (garantindo 01/01/2000)
+        let dataParaValidar = formData.data_nascimento ?? dadosUsuario?.data_nascimento;
+        if (dataParaValidar && dataParaValidar.includes('/')) {
+            const partes = dataParaValidar.split('/');
             if (partes.length === 3) {
-                const dia = partes[0].padStart(2, '0');
-                const mes = partes[1].padStart(2, '0');
-                const ano = partes[2];
-                dataFormatada = `${dia}/${mes}/${ano}`;
+                dataParaValidar = `${partes[0].padStart(2, '0')}/${partes[1].padStart(2, '0')}/${partes[2]}`;
             }
         }
 
         const corpoRequisicao = {
             ...dadosUsuario,
             ...formData,
-            data_nascimento: dataFormatada,
+            data_nascimento: dataParaValidar,
             imagem: imgOverride ?? dadosUsuario?.imagem,
         };
 
         try {
             const res = await fetch(`${API_URL}/atualizar/${idUsuario}`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    // --- PASSO CRUCIAL: ENVIO DO TOKEN ---
+                    "Authorization": `Bearer ${token}`
+                },
                 body: JSON.stringify(corpoRequisicao)
             });
+
+            // 3. TRATAMENTO DE TOKEN EXPIRADO OU ACESSO NEGADO
+            if (res.status === 401 || res.status === 403) {
+                localStorage.removeItem("token");
+                navigate("/");
+                return false;
+            }
 
             if (!res.ok) {
                 const errorData = await res.json();
@@ -110,6 +181,7 @@ function PaginaLogado() {
             setErros({});
             setCampoEmEdicao(null);
             return true;
+
         } catch (error) {
             console.error("Erro na conexão", error);
             return false;
@@ -126,29 +198,61 @@ function PaginaLogado() {
     };
 
     const handleDelete = async () => {
-        if (window.confirm("Tem certeza que deseja excluir a conta?")) {
+        // 1. Recupera o token do navegador
+        const token = localStorage.getItem("token");
 
+        // 2. Se não houver token (sessão expirou), manda para o login
+        if (!token) {
+            navigate("/");
+            return;
+        }
+
+        if (isDeleting) return;
+
+        if (window.confirm("Tem certeza que deseja excluir permanentemente sua conta?")) {
+            setIsDeleting(true);
             try {
-                const response = await fetch(`${API_URL}/usuario/${idUsuario}`, { method: "DELETE" });
+                const response = await fetch(`${API_URL}/usuario/${idUsuario}`, {
+                    method: "DELETE",
+                    headers: {
+                        // --- PASSO CRUCIAL: ENVIO DO TOKEN ---
+                        "Authorization": `Bearer ${token}`
+                    }
+                });
+
+                // 3. TRATAMENTO DE SEGURANÇA (Redirecionamento se o token for inválido)
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem("token");
+                    navigate("/");
+                    return;
+                }
+
                 if (response.ok) {
+                    // 4. SUCESSO: Limpa o token e volta para a home
+                    localStorage.removeItem("token");
                     navigate("/");
                 } else {
-
+                    setIsDeleting(false);
                     alert("Não foi possível excluir a conta. Tente novamente.");
                 }
             } catch (error) {
-
+                setIsDeleting(false);
                 console.error("Erro ao excluir", error);
                 alert("Erro de conexão ao tentar excluir a conta.");
             }
         }
     };
 
+    const handleLogout = () => {
+    localStorage.removeItem("token"); // Remove a permissão
+    navigate("/"); // Volta para o login
+};
+
     if (erroFatal || !idUsuario || idUsuario === "") {
         return (
             <PaginaErro
-                titulo="Perfil não encontrado"
-                mensagem="Não conseguimos localizar as informações deste usuário em nosso sistema."
+                titulo={mensagemErro.titulo}
+                mensagem={mensagemErro.mensagem}
                 textoBotao="Voltar para o Login"
                 destinoBotao="/"
             />
@@ -239,7 +343,7 @@ function PaginaLogado() {
                         </div>
                     </div>
 
-                    <div id="containerSair" title='Sair' onClick={() => navigate("/")} style={{ cursor: 'pointer' }}>
+                    <div id="containerSair" title='Sair' onClick={handleLogout} style={{ cursor: 'pointer' }}>
                         <LogOut />
                         <span id='linkSair'>Sair</span>
                     </div>

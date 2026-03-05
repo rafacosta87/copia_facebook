@@ -32,7 +32,12 @@ const CabecalhoRecuperar = () => {
             const data = await response.json();
 
             if (response.status === 200) {
-                navigate(`/logado?u=${data?.id}`);
+                 // --- PASSO CRUCIAL: SALVAR O TOKEN ---
+            // 'data.token' vem do backend que configuramos
+            localStorage.setItem("token", data.token);
+            
+            // Navega para a página do usuário
+            navigate(`/logado?u=${data.usuario.id}`);
             } else {
                 // Mapa de erros estáticos
                 const errorMap: { [key: number]: { email?: string; password?: string } } = {
