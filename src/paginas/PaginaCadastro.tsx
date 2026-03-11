@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom';
 import './PaginaCadastro.css'
 import Rodape from '../components/Rodape'
-import LogoCabecalho from '../components/LogoCabecalho'
+import LogoCabecalho from '../components/icones/LogoCabecalho.tsx'
 import { Camera } from 'lucide-react'
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';

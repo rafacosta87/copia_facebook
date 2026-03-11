@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react"
-import IconeCabecalho from "./IconeCabecalho"
+import IconeCabecalho from "./icones/IconeCabecalho"
 import { Link } from "react-router-dom"
 import './CabecalhoRecuperar.css'
 import { useAuth } from "../hooks/useAuth"

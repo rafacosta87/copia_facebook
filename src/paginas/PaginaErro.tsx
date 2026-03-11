@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import LogoCabecalho from '../components/LogoCabecalho';
+import LogoCabecalho from '../components/icones/LogoCabecalho';
 import Rodape from '../components/Rodape';
 import './PaginaErro.css'; // Importando o novo CSS
 import { useEffect } from 'react';

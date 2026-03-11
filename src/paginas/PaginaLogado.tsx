@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, type ChangeEvent } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { PersonStanding, UserRound, Mail, Lock, LogOut, Calendar, UserRoundX } from "lucide-react";
-import LogoCabecalho from '../components/LogoCabecalho';
+import LogoCabecalho from '../components/icones/LogoCabecalho.tsx';
 import Rodape from "../components/Rodape";
 import { CampoPerfil } from '../components/CampoPerfil';
 import './PaginaLogado.css';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import './PaginaRedefinirSenha.css'
-import LogoCabecalho from '../components/LogoCabecalho';
+import LogoCabecalho from '../components/icones/LogoCabecalho.tsx';
 import Rodape from '../components/Rodape';
 import PaginaErro from './PaginaErro';
 import { API_URL } from '../utils/config.ts';

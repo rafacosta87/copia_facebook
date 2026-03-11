@@ -1,6 +1,6 @@
 import "./PaginaLogin.css";
-import IconeOlho from "../components/IconeOlho";
-import IconeOlhoFechado from "../components/IconeOlhoFechado";
+import IconeOlho from "../components/icones/IconeOlho";
+import IconeOlhoFechado from "../components/icones/IconeOlhoFechado";
 import Rodape from "../components/Rodape";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
