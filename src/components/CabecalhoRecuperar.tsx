@@ -1,67 +1,15 @@
 import { Loader2 } from "lucide-react"
 import IconeCabecalho from "./IconeCabecalho"
-import { useNavigate, Link } from "react-router-dom"
-import { useState } from "react";
+import { Link } from "react-router-dom"
 import './CabecalhoRecuperar.css'
-import { API_URL } from "../utils/config.ts";
+import { useAuth } from "../hooks/useAuth"
 
 const CabecalhoRecuperar = () => {
-    const [email, setEmail] = useState("")
-    const [password, setPassword] = useState("")
-    const [isLoading, setIsLoading] = useState(false);
-    const [errors, setErrors] = useState({ email: "", password: "" });
+    const { email, setEmail, password, setPassword, isLoading, errors, handleLogin } = useAuth();
+
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "Enter") {
             handleLogin();
-        }
-    };
-    const navigate = useNavigate();
-
-    const handleLogin = async () => {
-        setErrors({ email: "", password: "" });
-        setIsLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-        try {
-            const response = await fetch(`${API_URL}/login`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, senha: password }),
-            });
-
-            const data = await response.json();
-
-            if (response.status === 200) {
-                 // --- PASSO CRUCIAL: SALVAR O TOKEN ---
-            // 'data.token' vem do backend que configuramos
-            localStorage.setItem("token", data.token);
-            
-            // Navega para a página do usuário
-            navigate(`/logado?u=${data.usuario.id}`);
-            } else {
-                // Mapa de erros estáticos
-                const errorMap: { [key: number]: { email?: string; password?: string } } = {
-                    400: { email: "Email é obrigatório" },
-                    402: { password: "Senha é obrigatória" },
-                    404: { email: "Email não cadastrado" },
-                    401: { password: "Senha incorreta" },
-                    // NOVO: Erro de formato vindo do Yup
-                    422: { email: data.errors?.[0]?.message || "Formato de e-mail inválido" }
-                };
-
-                const errorData = errorMap[response.status];
-
-                if (errorData) {
-                    setErrors(prev => ({ ...prev, ...errorData }));
-                } else {
-                    setErrors({ email: "Erro ao entrar. Tente novamente.", password: "" });
-                }
-            }
-        } catch (err) {
-            setErrors({ email: "Erro de conexão com o servidor.", password: "" });
-            console.error("Erro de conexão:", err);
-        } finally {
-            setIsLoading(false);
         }
     };
 

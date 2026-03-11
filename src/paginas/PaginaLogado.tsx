@@ -47,16 +47,13 @@ function PaginaLogado() {
             setErroFatal(true);
             return;
         }
-
         // 2. Recupera o token do armazenamento local
         const token = localStorage.getItem("token");
-
         // 3. Se não houver token, nem tenta a requisição e manda para o login
         if (!token) {
             navigate("/");
             return;
         }
-
         try {
             const res = await fetch(`${API_URL}/usuario/${idUsuario}`, {
                 method: "GET",
@@ -65,9 +62,7 @@ function PaginaLogado() {
                     "Authorization": `Bearer ${token}` // Envia o "passaporte"
                 }
             });
-
             // 4. TRATAMENTO DE SEGURANÇA (O segredo do redirecionamento)
-
             if (res.status === 401) {
                 // Token expirou ou é inválido
                 localStorage.removeItem("token");
@@ -78,7 +73,6 @@ function PaginaLogado() {
                 setErroFatal(true);
                 return;
             }
-
             if (res.status === 403) {
                 // Tentou acessar o perfil de outra pessoa sem permissão
                 setMensagemErro({
@@ -88,17 +82,14 @@ function PaginaLogado() {
                 setErroFatal(true);
                 return;
             }
-
             if (res.status === 404) {
                 setErroFatal(true);
                 return;
             }
-
             // 5. SUCESSO
             const json = await res.json();
             setDadosUsuario(json);
             setErroFatal(false);
-
         } catch (err) {
             console.error("Erro na conexão com o servidor:", err);
             setErroFatal(true);
@@ -352,6 +343,6 @@ function PaginaLogado() {
             <Rodape />
         </div>
     );
-}
+}     
 
 export default PaginaLogado;
